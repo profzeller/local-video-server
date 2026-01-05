@@ -1,0 +1,35 @@
+version: "3.8"
+
+services:
+  wan-video:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wan-video
+    ports:
+      - "8200:8200"
+    volumes:
+      # Mount models directory
+      - ./models:/app/models
+      # Mount output directory
+      - ./output:/app/output
+      # Mount input directory (for image-to-video)
+      - ./input:/app/input
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:256,expandable_segments:True
+      # Memory optimization for 16GB GPUs
+      - ENABLE_CPU_OFFLOAD=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8200/health"]
+      interval: 60s
+      timeout: 30s
+      retries: 3
