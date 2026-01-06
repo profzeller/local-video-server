@@ -1,6 +1,8 @@
 # Local Video Generation Server
 
-Dedicated video generation server using Wan2.2 on a local GPU.
+> Part of the [P16 GPU Server](https://github.com/profzeller/p16-server-setup) ecosystem
+
+Dedicated video generation server using Wan2.1 on a local GPU.
 
 Generates short videos from text prompts or images for social media content (TikTok, Reels, etc.).
 
