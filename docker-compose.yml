@@ -25,8 +25,11 @@ services:
     environment:
       - CUDA_VISIBLE_DEVICES=0
       - PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:256,expandable_segments:True
-      # Memory optimization for 16GB GPUs
+      # Memory optimization for 16GB GPUs (uses 128GB system RAM for offload)
       - ENABLE_CPU_OFFLOAD=1
+      # Model selection (see /models endpoint for options)
+      # Options: Wan-AI/Wan2.2-T2V-A14B, Wan-AI/Wan2.2-I2V-A14B, Wan-AI/Wan2.2-TI2V-5B
+      - MODEL_ID=Wan-AI/Wan2.2-T2V-A14B
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8200/health"]

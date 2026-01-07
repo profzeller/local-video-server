@@ -33,8 +33,21 @@ app.add_middleware(
 
 # Global model instance
 video_pipeline = None
-MODEL_ID = "Wan-AI/Wan2.1-T2V-14B"
+
+# Available models (configurable via MODEL_ID env var)
+AVAILABLE_MODELS = {
+    "wan2.2-t2v": "Wan-AI/Wan2.2-T2V-A14B",      # Text-to-video (latest)
+    "wan2.2-i2v": "Wan-AI/Wan2.2-I2V-A14B",      # Image-to-video (latest)
+    "wan2.2-5b": "Wan-AI/Wan2.2-TI2V-5B",        # Smaller 5B model (less VRAM)
+    "wan2.1-t2v": "Wan-AI/Wan2.1-T2V-14B",       # Legacy
+}
+
+# Default to Wan2.2 T2V, can be overridden via MODEL_ID env var
+MODEL_ID = os.environ.get("MODEL_ID", "Wan-AI/Wan2.2-T2V-A14B")
 OUTPUT_DIR = Path("/app/output")
+
+# Memory optimization settings
+ENABLE_CPU_OFFLOAD = os.environ.get("ENABLE_CPU_OFFLOAD", "1") == "1"
 
 
 def load_model():
@@ -44,20 +57,25 @@ def load_model():
     if video_pipeline is not None:
         return video_pipeline
 
-    print("[Server] Loading Wan video model...")
+    print(f"[Server] Loading model: {MODEL_ID}")
 
     try:
         from diffusers import DiffusionPipeline
 
-        # Load with optimizations for 24GB VRAM
+        # Load with bfloat16 for better quality on modern GPUs
         video_pipeline = DiffusionPipeline.from_pretrained(
             MODEL_ID,
-            torch_dtype=torch.float16,
-            variant="fp16",
+            torch_dtype=torch.bfloat16,
         )
 
-        # Enable memory optimizations
-        video_pipeline.enable_model_cpu_offload()
+        # Memory optimizations for 16GB VRAM + 128GB RAM
+        if ENABLE_CPU_OFFLOAD:
+            print("[Server] Enabling CPU offload for 16GB VRAM...")
+            video_pipeline.enable_sequential_cpu_offload()
+        else:
+            video_pipeline.to("cuda")
+
+        # Always enable VAE optimizations
         video_pipeline.enable_vae_slicing()
         video_pipeline.enable_vae_tiling()
 
@@ -66,6 +84,8 @@ def load_model():
 
     except Exception as e:
         print(f"[Server] Failed to load model: {e}")
+        import traceback
+        traceback.print_exc()
         print("[Server] Will attempt to load on first request")
         return None
 
@@ -167,6 +187,17 @@ async def health_check():
         "vram_used_gb": round(vram_used, 2),
         "vram_total_gb": round(vram_total, 2),
         "model": MODEL_ID,
+        "cpu_offload": ENABLE_CPU_OFFLOAD,
+    }
+
+
+@app.get("/models")
+async def list_models():
+    """List available models."""
+    return {
+        "current_model": MODEL_ID,
+        "available_models": AVAILABLE_MODELS,
+        "note": "Set MODEL_ID env var to change model (requires container restart)",
     }
 
 
