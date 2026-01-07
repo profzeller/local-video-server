@@ -42,8 +42,8 @@ AVAILABLE_MODELS = {
     "wan2.1-t2v": "Wan-AI/Wan2.1-T2V-14B",       # Legacy
 }
 
-# Default to Wan2.2 T2V, can be overridden via MODEL_ID env var
-MODEL_ID = os.environ.get("MODEL_ID", "Wan-AI/Wan2.2-T2V-A14B")
+# Default to Wan2.2 I2V (image-to-video), can be overridden via MODEL_ID env var
+MODEL_ID = os.environ.get("MODEL_ID", "Wan-AI/Wan2.2-I2V-A14B")
 OUTPUT_DIR = Path("/app/output")
 
 # Memory optimization settings

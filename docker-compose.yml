@@ -29,7 +29,7 @@ services:
       - ENABLE_CPU_OFFLOAD=1
       # Model selection (see /models endpoint for options)
       # Options: Wan-AI/Wan2.2-T2V-A14B, Wan-AI/Wan2.2-I2V-A14B, Wan-AI/Wan2.2-TI2V-5B
-      - MODEL_ID=Wan-AI/Wan2.2-T2V-A14B
+      - MODEL_ID=Wan-AI/Wan2.2-I2V-A14B
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8200/health"]
